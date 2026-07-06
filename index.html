@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Inventory · CRUD + Images</title>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: #f4f7fc;
+      min-height: 100vh;
+      padding: 2rem 1.5rem;
+      display: flex;
+      justify-content: center;
+    }
+    .app {
+      max-width: 1300px;
+      width: 100%;
+    }
+    h1 {
+      font-weight: 600;
+      font-size: 2rem;
+      color: #0b2b4a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 2rem;
+      border-bottom: 3px solid #d0e0f0;
+      padding-bottom: 0.75rem;
+    }
+    h1 i {
+      color: #2a7de1;
+    }
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+      background: white;
+      padding: 1.2rem 1.8rem;
+      border-radius: 24px;
+      box-shadow: 0 8px 20px rgba(0,20,40,0.06);
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .btn {
+      border: none;
+      padding: 0.7rem 1.6rem;
+      border-radius: 60px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      background: #eef2f7;
+      color: #1a3b5a;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .btn i {
+      font-size: 1rem;
+    }
+    .btn-primary { background: #1a5fb0; color: white; }
+    .btn-primary:hover { background: #12458b; transform: scale(1.02); }
+    .btn-success { background: #1e8e4a; color: white; }
+    .btn-success:hover { background: #15733b; transform: scale(1.02); }
+    .btn-warning { background: #d48d2b; color: white; }
+    .btn-warning:hover { background: #b8751f; transform: scale(1.02); }
+    .btn-danger { background: #c73b3b; color: white; }
+    .btn-danger:hover { background: #a82b2b; transform: scale(1.02); }
+    .btn-outline { background: transparent; border: 1.5px solid #b6cde0; }
+    .btn-outline:hover { background: #e9f0f8; }
+    .inventory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.8rem;
+    }
+    .item-card {
+      background: white;
+      border-radius: 28px;
+      padding: 1.2rem 1.2rem 1.5rem;
+      box-shadow: 0 12px 28px rgba(0, 20, 40, 0.06);
+      transition: 0.15s;
+      border: 1px solid #e5edf5;
+      display: flex;
+      flex-direction: column;
+    }
+    .item-card:hover {
+      box-shadow: 0 16px 32px rgba(0, 30, 60, 0.10);
+      transform: translateY(-3px);
+    }
+    .card-image {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #f0f5fa;
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1rem;
+      border: 1px solid #dce6ef;
+    }
+    .card-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-image .placeholder-icon {
+      color: #a0b9d0;
+      font-size: 3.6rem;
+      opacity: 0.6;
+    }
+    .item-details {
+      flex: 1;
+    }
+    .item-details h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #0e2b44;
+    }
+    .item-details .code {
+      font-size: 0.8rem;
+      color: #4f6f8a;
+      background: #e5eef8;
+      padding: 0.15rem 0.7rem;
+      border-radius: 40px;
+      display: inline-block;
+      margin: 4px 0 6px;
+      font-weight: 500;
+    }
+    .item-details p {
+      font-size: 0.9rem;
+      color: #1d3a54;
+      margin: 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .item-details p i {
+      width: 18px;
+      color: #3a6b96;
+    }
+    .card-actions {
+      margin-top: 1rem;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-top: 1px solid #e3ecf5;
+      padding-top: 1rem;
+    }
+    .card-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 0.5rem 0.2rem;
+      font-size: 0.8rem;
+      border-radius: 40px;
+    }
+    .btn-sm {
+      padding: 0.4rem 0.8rem;
+      font-size: 0.8rem;
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 0;
+      color: #4f6f8a;
+      background: #f8faff;
+      border-radius: 50px;
+    }
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 20, 40, 0.5);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.2s;
+    }
+    .modal-overlay.active {
+      visibility: visible;
+      opacity: 1;
+    }
+    .modal {
+      background: white;
+      max-width: 440px;
+      width: 90%;
+      padding: 2rem 1.8rem;
+      border-radius: 40px;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+      position: relative;
+      max-height: 95vh;
+      overflow-y: auto;
+    }
+    .modal h2 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #0b2b4a;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal .close-modal {
+      position: absolute;
+      top: 18px; right: 24px;
+      background: none;
+      border: none;
+      font-size: 1.8rem;
+      color: #6f8aa5;
+      cursor: pointer;
+    }
+    .modal label {
+      font-weight: 500;
+      font-size: 0.9rem;
+      color: #1e3e5c;
+      display: block;
+      margin: 0.8rem 0 0.2rem;
+    }
+    .modal input, .modal select {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      border: 1.5px solid #d7e2ef;
+      border-radius: 60px;
+      font-size: 0.95rem;
+      background: white;
+      transition: 0.1s;
+    }
+    .modal input:focus {
+      border-color: #1a5fb0;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(26, 95, 176, 0.15);
+    }
+    .modal .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .modal .form-row > * {
+      flex: 1;
+      min-width: 100px;
+    }
+    .modal .btn-submit {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.8rem;
+      font-size: 1rem;
+      border-radius: 60px;
+      background: #1a5fb0;
+      color: white;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .modal .btn-submit:hover { background: #12458b; }
+    .file-input-wrapper {
+      background: #f0f6fe;
+      border-radius: 60px;
+      padding: 0.3rem 0.3rem 0.3rem 1.2rem;
+      display: flex;
+      align-items: center;
+      border: 1.5px solid #d7e2ef;
+    }
+    .file-input-wrapper input[type="file"] {
+      border: none;
+      padding: 0.4rem 0;
+      background: transparent;
+      font-size: 0.85rem;
+    }
+    .file-input-wrapper input[type="file"]::file-selector-button {
+      background: #1a5fb0;
+      color: white;
+      border: none;
+      padding: 0.4rem 1rem;
+      border-radius: 40px;
+      font-weight: 600;
+      margin-right: 10px;
+      cursor: pointer;
+    }
+    .hidden { display: none; }
+    @media (max-width: 550px) {
+      .action-bar { flex-direction: column; align-items: stretch; }
+      .modal { padding: 1.5rem; }
+    }
+</style>
+  </head>
+  <body>
+	<div class="app">
+	  <h1><i class="fas fa-boxes"></i> Stock · Inventory</h1>
+	  <div class="action-bar">
+		<button class="btn btn-success" id="stockInBtn"><i class="fas fa-arrow-down"></i> Stock In</button>
+		<button class="btn btn-warning" id="stockOutBtn"><i class="fas fa-arrow-up"></i> Stock Out</button>
+		<button class="btn btn-primary" id="updateBtn"><i class="fas fa-pen"></i> Update</button>
+		<button class="btn btn-danger" id="deleteBtn"><i class="fas fa-trash"></i> Delete</button>
+	  </div>
+	  <div class="inventory-grid" id="inventoryGrid"></div>
+	</div>
+
+	<div class="modal-overlay" id="modalOverlay">
+	  <div class="modal">
+		<button class="close-modal" id="closeModalBtn">&times;</button>
+		<h2 id="modalTitle"><i class="fas fa-edit"></i> Stock In</h2>
+		<form id="itemForm">
+		  <div class="form-row">
+			<div>
+			  <label>Item Name *</label>
+			  <input type="text" id="itemName" placeholder="e.g. Laptop" required>
+			</div>
+			<div>
+			  <label>Item Code *</label>
+			  <input type="text" id="itemCode" placeholder="e.g. LT-101" required>
+			</div>
+		  </div>
+		  <div class="form-row">
+			<div>
+			  <label>Location</label>
+			  <input type="text" id="location" placeholder="Warehouse A">
+			</div>
+			<div>
+			  <label>Quantity *</label>
+			  <input type="number" id="quantity" placeholder="0" min="0" required>
+			</div>
+		  </div>
+		  <div>
+			<label>Date</label>
+			<input type="date" id="itemDate">
+		  </div>
+		  <div id="personField">
+			<label>Person's Name (Stock Out)</label>
+			<input type="text" id="personName" placeholder="Issued to">
+		  </div>
+		  <div>
+			<label>Custom Image</label>
+			<div class="file-input-wrapper">
+			  <input type="file" id="itemImage" accept="image/*">
+			</div>
+			<small style="color: #4f6f8a;">PNG, JPG, WEBP (max 2MB)</small>
+		  </div>
+		  <button type="submit" class="btn-submit" id="formSubmitBtn">Save item</button>
+		</form>
+	  </div>
+	</div>
+
+<script>
+  (function() {
+    // ---------- DATA ----------
+    let inventory = [];
+    let editIndex = null;
+    let formMode = 'stockIn'; 
+
+    // DOM refs
+    const grid = document.getElementById('inventoryGrid');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const itemForm = document.getElementById('itemForm');
+    const itemName = document.getElementById('itemName');
+    const itemCode = document.getElementById('itemCode');
+    const locationInput = document.getElementById('location');
+    const quantityInput = document.getElementById('quantity');
+    const itemDate = document.getElementById('itemDate');
+    const personName = document.getElementById('personName');
+    const itemImage = document.getElementById('itemImage');
+    const formSubmitBtn = document.getElementById('formSubmitBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const personField = document.getElementById('personField');
+
+    const stockInBtn = document.getElementById('stockInBtn');
+    const stockOutBtn = document.getElementById('stockOutBtn');
+    const updateBtn = document.getElementById('updateBtn');
+    const deleteBtn = document.getElementById('deleteBtn');
+
+    // ---------- HELPERS ----------
+    function resetFormFields() {
+      itemName.value = '';
+      itemCode.value = '';
+      locationInput.value = '';
+      quantityInput.value = '';
+      itemDate.value = '';
+      personName.value = '';
+      itemImage.value = '';
+      editIndex = null;
+    }
+
+    function openModal(mode, index = null) {
+      formMode = mode;
+      resetFormFields();
+      editIndex = index;
+
+      // Show/hide person field & date/location
+      if (mode === 'stockIn') {
+        modalTitle.innerHTML = '<i class="fas fa-arrow-down"></i> Stock In';
+        formSubmitBtn.textContent = 'Add Stock';
+        personField.classList.add('hidden');
+        document.querySelector('label[for="itemDate"]')?.parentElement?.classList?.remove('hidden');
+        locationInput.closest('div').parentElement?.classList?.remove('hidden');
+      } else if (mode === 'stockOut') {
+        modalTitle.innerHTML = '<i class="fas fa-arrow-up"></i> Stock Out';
+        formSubmitBtn.textContent = 'Stock Out';
+        personField.classList.remove('hidden');
+        document.querySelector('label[for="itemDate"]')?.parentElement?.classList?.add('hidden');
+        locationInput.closest('div').parentElement?.classList?.add('hidden');
+      } else if (mode === 'update') {
+        modalTitle.innerHTML = '<i class="fas fa-pen"></i> Update Item';
+        formSubmitBtn.textContent = 'Update Item';
+        personField.classList.add('hidden');
+        document.querySelector('label[for="itemDate"]')?.parentElement?.classList?.remove('hidden');
+        locationInput.closest('div').parentElement?.classList?.remove('hidden');
+      }
+
+      if (index !== null && inventory[index]) {
+        const item = inventory[index];
+        itemName.value = item.name || '';
+        itemCode.value = item.code || '';
+        locationInput.value = item.location || '';
+        quantityInput.value = item.quantity || 0;
+        itemDate.value = item.date || '';
+        personName.value = item.person || '';
+      }
+      modalOverlay.classList.add('active');
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove('active');
+      resetFormFields();
+    }
+
+    function renderInventory() {
+      if (!inventory.length) {
+        grid.innerHTML = `<div class="empty-state"><i class="fas fa-archive" style="font-size: 3rem; opacity:0.3; display:block; margin-bottom: 16px;"></i> No items · add your first stock</div>`;
+        return;
+      }
+      let html = '';
+      inventory.forEach((item, idx) => {
+        const imgSrc = item.imageData || '';
+        const imgHtml = imgSrc 
+          ? `<img src="${imgSrc}" alt="${item.name}">` 
+          : `<i class="fas fa-cube placeholder-icon"></i>`;
+        html += `
+          <div class="item-card" data-index="${idx}">
+            <div class="card-image">${imgHtml}</div>
+            <div class="item-details">
+              <h3>${escapeHtml(item.name)}</h3>
+              <span class="code">${escapeHtml(item.code)}</span>
+              <p><i class="fas fa-map-pin"></i> ${escapeHtml(item.location || '—')}</p>
+              <p><i class="fas fa-hashtag"></i> Qty: ${item.quantity}</p>
+              <p><i class="far fa-calendar-alt"></i> ${item.date || '—'}</p>
+              ${item.person ? `<p><i class="fas fa-user"></i> ${escapeHtml(item.person)}</p>` : ''}
+            </div>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-sm card-update" data-index="${idx}"><i class="fas fa-pen"></i> Update</button>
+              <button class="btn btn-danger btn-sm card-delete" data-index="${idx}"><i class="fas fa-trash"></i> Delete</button>
+            </div>
+          </div>
+        `;
+      });
+      grid.innerHTML = html;
+
+      document.querySelectorAll('.card-update').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(btn.dataset.index, 10);
+          if (!isNaN(idx) && inventory[idx]) {
+            openModal('update', idx);
+          }
+        });
+      });
+      document.querySelectorAll('.card-delete').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(btn.dataset.index, 10);
+          if (!isNaN(idx) && inventory[idx]) {
+            if (confirm(`Delete "${inventory[idx].name}" ?`)) {
+              inventory.splice(idx, 1);
+              renderInventory();
+            }
+          }
+        });
+      });
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text).replace(/[&<>"]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        if (m === '"') return '&quot;';
+        return m;
+      });
+    }
+
+    // ---------- FORM SUBMIT ----------
+    itemForm.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const name = itemName.value.trim();
+      const code = itemCode.value.trim();
+      const location = locationInput.value.trim();
+      const quantity = parseInt(quantityInput.value, 10);
+      const date = itemDate.value;
+      const person = personName.value.trim();
+      const fileInput = itemImage;
+      let imageData = '';
+
+      if (!name || !code || isNaN(quantity) || quantity < 0) {
+        alert('Please fill required fields: Name, Code and Quantity (>=0)');
+        return;
+      }
+
+      // Handle image
+      if (fileInput.files && fileInput.files[0]) {
+        const file = fileInput.files[0];
+        if (file.size > 2 * 1024 * 1024) {
+          alert('Image size exceeds 2MB');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          imageData = ev.target.result;
+          saveItem(name, code, location, quantity, date, person, imageData);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        // Keep existing image if update
+        if (editIndex !== null && inventory[editIndex] && inventory[editIndex].imageData) {
+          imageData = inventory[editIndex].imageData;
+        }
+        saveItem(name, code, location, quantity, date, person, imageData);
+      }
+    });
+
+    function saveItem(name, code, location, quantity, date, person, imageData) {
+      if (formMode === 'stockOut') {
+        if (editIndex === null) {
+          alert('Stock Out requires selecting an existing item. Please use Update or click on card.');
+          return;
+        }
+        const currentItem = inventory[editIndex];
+        if (!currentItem) return;
+        const reduceBy = parseInt(quantityInput.value, 10);
+        if (isNaN(reduceBy) || reduceBy < 0) {
+          alert('Enter a valid quantity to reduce.');
+          return;
+        }
+        if (reduceBy > currentItem.quantity) {
+          alert(`Cannot reduce more than available (${currentItem.quantity}).`);
+          return;
+        }
+        currentItem.quantity = currentItem.quantity - reduceBy;
+        currentItem.person = person || currentItem.person || '';
+        if (imageData) currentItem.imageData = imageData;
+        currentItem.name = name;
+        currentItem.code = code;
+        currentItem.location = location || currentItem.location;
+        currentItem.date = date || currentItem.date;
+        renderInventory();
+        closeModal();
+        return;
+      }
+
+      // STOCK IN or UPDATE
+      const itemData = {
+        name, code, location: location || '', 
+        quantity: quantity, 
+        date: date || '',
+        person: person || '',
+        imageData: imageData || ''
+      };
+
+      if (formMode === 'update' && editIndex !== null) {
+        const existing = inventory[editIndex];
+        if (existing) {
+          inventory[editIndex] = { ...existing, ...itemData, imageData: imageData || existing.imageData };
+        } else {
+          inventory.push(itemData);
+        }
+      } else {
+        inventory.push(itemData);
+      }
+      renderInventory();
+      closeModal();
+    }
+
+    // ---------- EVENT LISTENERS ----------
+    stockInBtn.addEventListener('click', () => openModal('stockIn'));
+
+    stockOutBtn.addEventListener('click', () => {
+      if (inventory.length === 0) {
+        alert('No items in inventory. Add some items first.');
+        return;
+      }
+      const idx = prompt('Enter the index number of item to stock out (0-based). See card order:');
+      if (idx !== null) {
+        const index = parseInt(idx, 10);
+        if (!isNaN(index) && inventory[index]) {
+          openModal('stockOut', index);
+        } else {
+          alert('Invalid index. Please enter a number between 0 and ' + (inventory.length - 1));
+        }
+      }
+    });
+
+    updateBtn.addEventListener('click', () => {
+      if (inventory.length === 0) {
+        alert('No items to update. Add some items first.');
+        return;
+      }
+      const idx = prompt('Enter the index number of item to update (0-based):');
+      if (idx !== null) {
+        const index = parseInt(idx, 10);
+        if (!isNaN(index) && inventory[index]) {
+          openModal('update', index);
+        } else {
+          alert('Invalid index. Please enter a number between 0 and ' + (inventory.length - 1));
+        }
+      }
+    });
+
+    deleteBtn.addEventListener('click', () => {
+      if (inventory.length === 0) {
+        alert('No items to delete.');
+        return;
+      }
+      const idx = prompt('Enter the index number of item to delete (0-based):');
+      if (idx !== null) {
+        const index = parseInt(idx, 10);
+        if (!isNaN(index) && inventory[index]) {
+          if (confirm(`Delete "${inventory[index].name}" ?`)) {
+            inventory.splice(index, 1);
+            renderInventory();
+          }
+        } else {
+          alert('Invalid index. Please enter a number between 0 and ' + (inventory.length - 1));
+        }
+      }
+    });
+
+    closeModalBtn.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', function(e) {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    // Start with empty inventory - no demo data
+    renderInventory();
+  })();
+</script>
+  </body>
+</html>
